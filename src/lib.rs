@@ -727,8 +727,8 @@ impl HKDF {
     /// ```
     pub fn expand(out: &mut [u8], prk: impl AsRef<[u8]>, info: impl AsRef<[u8]>) {
         let info = info.as_ref();
-        let mut counter: u8 = 1;
-        assert!(out.len() < 0xff * 32);
+        let mut counter: u8 = 0;
+        assert!(out.len() <= 0xff * 32);
         let mut i: usize = 0;
         while i < out.len() {
             let mut hmac = HMAC::new(&prk);
@@ -736,10 +736,10 @@ impl HKDF {
                 hmac.update(&out[i - 32..][..32]);
             }
             hmac.update(info);
+            counter += 1;
             hmac.update([counter]);
             let left = core::cmp::min(32, out.len() - i);
             out[i..][..left].copy_from_slice(&hmac.finalize()[..left]);
-            counter += 1;
             i += 32;
         }
     }
