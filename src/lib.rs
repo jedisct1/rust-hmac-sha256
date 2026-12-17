@@ -290,7 +290,7 @@ pub struct Hash {
     state: State,
     w: [u8; 64],
     r: usize,
-    len: usize,
+    len: u64,
 }
 
 impl Hash {
@@ -307,7 +307,7 @@ impl Hash {
     fn _update(&mut self, input: impl AsRef<[u8]>) {
         let input = input.as_ref();
         let mut n = input.len();
-        self.len += n;
+        self.len += n as u64;
         let av = 64 - self.r;
         let tc = ::core::cmp::min(n, av);
         self.w[self.r..self.r + tc].copy_from_slice(&input[0..tc]);
@@ -360,9 +360,7 @@ impl Hash {
         padded[self.r] = 0x80;
         let r = if self.r < 56 { 64 } else { 128 };
         let bits = self.len * 8;
-        for i in 0..8 {
-            padded[r - 8 + i] = (bits as u64 >> (56 - i * 8)) as u8;
-        }
+        padded[r - 8..r].copy_from_slice(&bits.to_be_bytes());
         self.state.blocks(&padded[..r]);
         let mut out = [0u8; 32];
         self.state.store(&mut out);
